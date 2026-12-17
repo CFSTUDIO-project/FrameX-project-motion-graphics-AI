@@ -22,7 +22,7 @@ The current foundation generates and previews a **motion-scene plan**. It does n
 Open this repository in Android Studio, or use the **Android Debug APK** workflow in GitHub Actions. The workflow installs Gradle and Android SDK components on the runner.
 
 - Minimum Android: API 26
-- Compile/target SDK: API 36
+- Compile SDK: API 37; target SDK: API 36
 - Package: `com.cfstudio.framex`
 
 ## Gemini setup
