@@ -207,7 +207,21 @@ private fun FrameXApp() {
     LaunchedEffect(Unit) {
         refreshProjects()
         refreshSkills()
+        activeProject = projects.firstOrNull { it.status == "ready" } ?: projects.firstOrNull()
         apiKeySaved = secureKeyStore.hasKey()
+
+        val restoredWorkId = store.activeWorkId()
+        val restoredProjectId = store.activeWorkProjectId()
+        if (!restoredWorkId.isNullOrBlank() && !restoredProjectId.isNullOrBlank()) {
+            jobId = restoredWorkId
+            jobProjectId = restoredProjectId
+            val restoredProject = store.getProject(restoredProjectId)
+            if (restoredProject != null) {
+                activeProject = restoredProject
+                val age = (System.currentTimeMillis() - restoredProject.updatedAt).coerceAtLeast(0L)
+                runStartedAt = SystemClock.elapsedRealtime() - age
+            }
+        }
         booting = false
     }
 
@@ -253,6 +267,7 @@ private fun FrameXApp() {
                 activeProject = updated
                 refreshProjects()
             }
+            store.clearActiveWork()
             jobId = null
             jobProjectId = null
         }
@@ -323,6 +338,7 @@ private fun FrameXApp() {
             ExistingWorkPolicy.KEEP,
             request
         )
+        store.saveActiveWork(request.id.toString(), project.id)
         jobId = request.id.toString()
         prompt = ""
         screen = AppScreen.CREATE
