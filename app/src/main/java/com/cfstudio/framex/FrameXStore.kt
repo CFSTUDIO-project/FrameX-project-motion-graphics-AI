@@ -116,6 +116,20 @@ class FrameXStore(context: Context) {
     fun selectedModel(): String = prefs.getString("model", "") ?: ""
     fun saveSelectedModel(model: String) { prefs.edit().putString("model", model).apply() }
 
+    fun saveActiveWork(workId: String, projectId: String) {
+        prefs.edit()
+            .putString("active_work_id", workId)
+            .putString("active_project_id", projectId)
+            .commit()
+    }
+
+    fun activeWorkId(): String? = prefs.getString("active_work_id", null)
+    fun activeWorkProjectId(): String? = prefs.getString("active_project_id", null)
+
+    fun clearActiveWork() {
+        prefs.edit().remove("active_work_id").remove("active_project_id").commit()
+    }
+
     fun notificationPrompted(): Boolean = prefs.getBoolean("notification_prompted", false)
     fun setNotificationPrompted() { prefs.edit().putBoolean("notification_prompted", true).apply() }
 
