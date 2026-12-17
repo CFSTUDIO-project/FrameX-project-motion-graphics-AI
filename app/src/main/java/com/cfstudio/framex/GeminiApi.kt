@@ -108,7 +108,7 @@ object GeminiApi {
                 JSONObject().apply {
                     put("responseMimeType", "application/json")
                     put("temperature", 0.7)
-                    put("maxOutputTokens", 8192)
+                    put("maxOutputTokens", 4096)
                 }
             )
         }
@@ -156,7 +156,7 @@ object GeminiApi {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 25_000
-            readTimeout = 180_000
+            readTimeout = 240_000
             setRequestProperty("x-goog-api-key", apiKey)
             setRequestProperty("Accept", "application/json")
             if (method == "POST") doInput = true
