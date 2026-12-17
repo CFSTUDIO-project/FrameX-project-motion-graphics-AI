@@ -12,6 +12,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 class GenerateMotionWorker(
     appContext: Context,
@@ -31,9 +32,11 @@ class GenerateMotionWorker(
             ?: return fail(project, "Gemini API key is missing. Open Settings and save your key.")
 
         val startedAt = SystemClock.elapsedRealtime()
+        var currentStage = "Preparing local project"
         return try {
-            report("Preparing local project", 4)
+            report(currentStage, 4)
             val spec = GeminiApi.generateMotionSpec(apiKey, project.model, project.prompt) { stage ->
+                currentStage = stage
                 report(stage, stageProgress(stage))
             }
             report("Scene plan validated", 88)
@@ -49,6 +52,22 @@ class GenerateMotionWorker(
             store.saveProject(completed)
             report("Project saved to local history", 100)
             Result.success(workDataOf(KEY_PROJECT_ID to projectId))
+        } catch (error: SocketTimeoutException) {
+            if (runAttemptCount < 2) {
+                report("Gemini response timed out; retrying automatically", 20)
+                return Result.retry()
+            }
+            val elapsed = SystemClock.elapsedRealtime() - startedAt
+            val message = "Gemini did not respond within 4 minutes while $currentStage. Check your connection or try a faster Gemini model."
+            store.saveProject(
+                project.copy(
+                    status = "failed",
+                    updatedAt = System.currentTimeMillis(),
+                    elapsedMs = elapsed,
+                    error = message
+                )
+            )
+            Result.failure(workDataOf("error" to message, KEY_PROJECT_ID to projectId))
         } catch (error: Exception) {
             val elapsed = SystemClock.elapsedRealtime() - startedAt
             val message = error.message?.take(400)?.ifBlank { null } ?: "Generation failed unexpectedly."
